@@ -1,0 +1,37 @@
+{
+  "name": "threlte-ipod",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "wasm": "node scripts/build-wasm.mjs",
+    "predev": "npm run wasm",
+    "dev": "vite dev",
+    "prebuild": "npm run wasm",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-auto": "^4.0.0",
+    "@sveltejs/kit": "^2.15.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@types/node": "^25.9.3",
+    "@types/three": "^0.171.0",
+    "svelte": "^5.19.0",
+    "svelte-check": "^4.1.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "wabt": "^1.0.37"
+  },
+  "dependencies": {
+    "@statelyai/inspect": "^0.7.1",
+    "@theatre/core": "^0.7.2",
+    "@theatre/studio": "^0.7.2",
+    "@threlte/core": "^8.0.0",
+    "@threlte/extras": "^9.0.0",
+    "@threlte/theatre": "^3.2.2",
+    "three": "^0.171.0",
+    "xstate": "^5.32.1"
+  }
+}

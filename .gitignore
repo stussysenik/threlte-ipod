@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+.svelte-kit/
+build/
+dist/
+
+# Generated WASM (built from wasm/assembly.wat via predev/prebuild)
+static/assembly.wasm
+
+# Logs & env
+*.log
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
