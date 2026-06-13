@@ -8,7 +8,10 @@
  * hides every internal part behind the opaque shell and stacks the labels, so the
  * blown poses fan the stack across the screen — front parts up-and-toward-camera,
  * the steel back down-and-away — and the shell ghosts to glass so nothing
- * occludes. One clean cascade, every callout at its own screen position.
+ * occludes. The spread is sized LARGER than the parts so adjacent layers fully
+ * clear each other on screen; the auto-fit camera framing (see `framing.ts`)
+ * zooms to keep the whole cascade in view. One clean cascade, every callout at
+ * its own screen position.
  */
 import { W } from './spec';
 
@@ -34,19 +37,19 @@ const b = W.body;
 /** Teardown order, front (+z, toward camera) to back. */
 export const PARTS: readonly Part[] = [
   { id: 'wheel',   label: 'Click Wheel',    sub: 'capacitive touch ring', side: 'right',
-    rest: { x: 0, y: W.wheel.y, z: 0.345 },  blown: { x: 0, y: 1.6, z: 1.3 } },
+    rest: { x: 0, y: W.wheel.y, z: 0.345 },  blown: { x: 0, y: 4.7, z: 2.6 } },
   { id: 'display', label: '2.5″ LCD',       sub: '320×240 · QVGA',        side: 'left',
-    rest: { x: 0, y: W.screen.y, z: 0.342 }, blown: { x: 0, y: 0.95, z: 0.85 } },
+    rest: { x: 0, y: W.screen.y, z: 0.342 }, blown: { x: 0, y: 3.05, z: 1.75 } },
   { id: 'shell',   label: 'Anodised Shell', sub: '6061 aluminium',        side: 'right',
-    rest: { x: 0, y: 0, z: 0 },              blown: { x: 0, y: 0.3, z: 0.3 } },
+    rest: { x: 0, y: 0, z: 0 },              blown: { x: 0, y: 1.25, z: 0.9 } },
   { id: 'board',   label: 'Logic Board',    sub: 'PortalPlayer SoC',      side: 'left',
-    rest: { x: 0, y: 0, z: -0.08 },          blown: { x: 0, y: -0.5, z: -0.45 } },
+    rest: { x: 0, y: 0, z: -0.08 },          blown: { x: 0, y: -0.55, z: 0.05 } },
   { id: 'battery', label: 'Battery',        sub: '3.7 V Li-ion',          side: 'right',
-    rest: { x: 0, y: -b.h * 0.22, z: -0.16 }, blown: { x: 0, y: -1.15, z: -1.0 } },
+    rest: { x: 0, y: -b.h * 0.22, z: -0.16 }, blown: { x: 0, y: -2.35, z: -0.8 } },
   { id: 'drive',   label: '80 GB HDD',      sub: 'Toshiba 1.8″',          side: 'left',
-    rest: { x: 0, y: b.h * 0.14, z: -0.24 }, blown: { x: 0, y: -1.8, z: -1.55 } },
+    rest: { x: 0, y: b.h * 0.14, z: -0.24 }, blown: { x: 0, y: -4.15, z: -1.65 } },
   { id: 'back',    label: 'Steel Back',     sub: 'polished stainless',    side: 'right',
-    rest: { x: 0, y: 0, z: -0.3 },           blown: { x: 0, y: -2.5, z: -2.1 } }
+    rest: { x: 0, y: 0, z: -0.3 },           blown: { x: 0, y: -5.95, z: -2.5 } }
 ];
 
 export const PART_COUNT = PARTS.length;

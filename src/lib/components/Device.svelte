@@ -8,20 +8,30 @@
   it blows apart so the internals read through it. Finish swaps flow in reactively.
 -->
 <script lang="ts">
-  import { T, useTask } from '@threlte/core';
+  import { T, useTask, useThrelte } from '@threlte/core';
   import { base } from '$app/paths';
   import { onMount } from 'svelte';
-  import { BoxGeometry, CylinderGeometry, type Group, type MeshPhysicalMaterial } from 'three';
+  import {
+    BoxGeometry,
+    CylinderGeometry,
+    type Group,
+    type MeshPhysicalMaterial,
+    type PerspectiveCamera
+  } from 'three';
   import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
   import { PART_COUNT, PARTS, REST_PROGRESS, SHELL_INDEX, targetsFor } from '$lib/domain/assembly';
-  import { clamp, lerp } from '$lib/domain/easing';
+  import { clamp, lerp, smootherstep } from '$lib/domain/easing';
+  import { boundsOf, fitScale } from '$lib/domain/framing';
   import { FINISH } from '$lib/domain/finish';
   import { mm, W } from '$lib/domain/spec';
+  import { frame } from '$lib/state/frame.svelte';
   import { studio } from '$lib/state/studio.svelte';
   import * as M from '$lib/three/materials';
   import { SpringField } from '$lib/wasm/spring';
   import Callout from './Callout.svelte';
+
+  const { camera, size } = useThrelte();
 
   const b = W.body;
 
@@ -40,8 +50,25 @@
   const exploded = $derived(studio.assembly === 'exploded');
 
   let groups = $state<(Group | undefined)[]>([]);
+  let rig = $state<Group | undefined>();
   let shellMat = $state<MeshPhysicalMaterial | undefined>();
   let field: SpringField | undefined;
+
+  // Live auto-fit transform, damped toward the target each frame so explode
+  // zooms out and assemble zooms back in smoothly (see framing.ts / frame state).
+  let fit = 1;
+  let centerY = 0;
+
+  // Rig turntable / cinematic. The camera holds a fixed hero angle, so all
+  // rotation is applied here: a gentle idle spin while whole, an ease back to the
+  // canonical facing while exploded (so the annotated diagram holds still), and a
+  // single authored 360° sweep + dolly for the Play cinematic that lands on hero.
+  let spin = 0; // accumulated y-rotation, radians
+  let seqT = 0; // cinematic progress 0→1
+  let seqBase = 0; // spin angle captured when the take began
+  let wasSequencing = false;
+  const IDLE_RATE = 0.16; // rad/s idle turntable
+  const TAKE_SECONDS = 5;
 
   onMount(async () => {
     field = await SpringField.create(`${base}/assembly.wasm`, PART_COUNT, REST_PROGRESS);
@@ -77,9 +104,54 @@
       shellMat.depthWrite = ts < 0.5; // occlude internals while whole; see-through when blown
       shellMat.transparent = ts > 0.001;
     }
+
+    // Auto-fit: scale + recentre the whole rig so its bounding sphere always
+    // fills the frame at the live distance, fov and aspect — clip-proof at any
+    // orbit angle and any viewport. Damped so explode/assemble glide.
+    if (rig) {
+      const cam = camera.current as PerspectiveCamera;
+      const { width, height } = size.current;
+      if (cam && width > 0 && height > 0) {
+        const bounds = boundsOf(studio.assembly);
+        let target = fitScale(bounds.radius, cam.position.length(), cam.fov, width / height);
+
+        const step = Math.min(dt, 1 / 30);
+        const k = 1 - Math.exp(-7 * step); // frame-rate-independent damping
+
+        // Rig rotation: idle turntable / hold facing / authored cinematic.
+        if (studio.sequencing) {
+          if (!wasSequencing) {
+            seqBase = spin;
+            seqT = 0;
+          }
+          seqT = Math.min(1, seqT + step / TAKE_SECONDS);
+          const e = smootherstep(seqT);
+          spin = seqBase + e * Math.PI * 2; // exactly one turn, eased, lands on hero
+          target *= 1 - 0.12 * Math.sin(Math.PI * seqT); // dolly punch-in mid-take
+          if (seqT >= 1) studio.send({ type: 'sequence.done' });
+        } else if (studio.assembly === 'exploded') {
+          // Ease the spin to the nearest whole turn so the diagram faces hero.
+          const facing = Math.round(spin / (Math.PI * 2)) * Math.PI * 2;
+          spin += (facing - spin) * k;
+        } else {
+          spin += IDLE_RATE * step; // gentle idle turntable while whole
+        }
+        wasSequencing = studio.sequencing;
+        rig.rotation.y = spin;
+
+        fit += (target - fit) * k;
+        centerY += (bounds.centerY - centerY) * k;
+        rig.scale.setScalar(fit);
+        rig.position.y = -centerY * fit;
+        frame.scale = fit;
+        frame.centerY = centerY;
+      }
+    }
   });
 </script>
 
+<!-- Auto-fit rig: scaled + recentred each frame so the model always frames cleanly. -->
+<T.Group bind:ref={rig}>
 <!-- 0 · Click wheel -->
 <T.Group bind:ref={groups[0]}>
   <T.Mesh geometry={wheelGeo} rotation.x={Math.PI / 2}>
@@ -137,4 +209,5 @@
     <T.MeshPhysicalMaterial {...M.back(spec)} />
   </T.Mesh>
   <Callout label={PARTS[6].label} sub={PARTS[6].sub} side={PARTS[6].side} visible={exploded} />
+</T.Group>
 </T.Group>

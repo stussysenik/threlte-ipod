@@ -60,6 +60,13 @@
         <span class="b">⏯</span>
         <div class="center" style:width="{px(MM.wheel.button)}px" style:height="{px(MM.wheel.button)}px" style:background={f.center}></div>
       </div>
+      <!-- 30-pin dock connector on the bottom edge — same spec.ts token the 3D body carries. -->
+      <div
+        class="dock"
+        style:width="{px(MM.dock.w)}px"
+        style:height="{px(MM.dock.h)}px"
+        style:border-radius="{px(MM.dock.h) / 2}px"
+      ></div>
     </div>
   </div>
 
@@ -155,6 +162,14 @@
     box-shadow:
       inset 0 1px 2px rgba(255, 255, 255, 0.2),
       inset 0 -2px 5px rgba(0, 0, 0, 0.3);
+  }
+  .dock {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.55);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
   }
   .note {
     text-align: center;

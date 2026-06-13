@@ -12,7 +12,7 @@ import type { WebGLRenderer } from 'three';
 import { WebGPURenderer } from 'three/webgpu';
 
 export const hasWebGPU = (): boolean =>
-  typeof navigator !== 'undefined' && 'gpu' in navigator;
+  typeof navigator !== 'undefined' && navigator.gpu != null;
 
 export function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
   const renderer = new WebGPURenderer({

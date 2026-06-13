@@ -37,7 +37,14 @@
 ## 7. Verification
 - [x] 7.1 WebGPU lit render confirmed in-browser
 - [x] 7.2 Explode/assemble spring cascade confirmed, labels separated
-- [ ] 7.3 Finish toggle (black ↔ silver) visual pass
-- [ ] 7.4 Cinematic "Play" sequence polish
-- [ ] 7.5 Mobile / responsive framing pass
-- [ ] 7.6 Production build + WebGL-fallback smoke test
+- [x] 7.3 Finish toggle (black ↔ silver) visual pass — verified in 3D + 2D
+- [x] 7.4 Cinematic "Play" sequence polish — authored eased 360° + dolly take that lands on hero
+- [x] 7.5 Mobile / responsive framing pass — bounding-sphere auto-fit, verified at 390×844
+- [x] 7.6 Production build + WebGL-fallback smoke test — `npm run build` green; WebGL backend confirmed in-browser
+
+## 8. Finishing pass (precision QA)
+- [x] 8.1 Auto-fit framing (`framing.ts`) — clip-proof at any orbit angle / viewport; recentres the active composition
+- [x] 8.2 Widened explode cascade so layers fully clear; callouts pinned at the part with leaders out to the margin (no overlap)
+- [x] 8.3 Camera holds a fixed hero 3/4; idle turntable + cinematic move the model rig, never fighting OrbitControls
+- [x] 8.4 `hasWebGPU` corrected to a truthy capability check so the badge + `forceWebGL` path are accurate
+- [x] 8.5 Deeper /2d parity — 30-pin dock connector rendered from the shared `MM.dock` spec token

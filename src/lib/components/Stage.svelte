@@ -8,8 +8,9 @@
 
   Theatre owns the *look*: a `Look` sheet object exposes exposure + environment
   intensity, keyframable in the dev editor and played back through the sequence.
-  The XState `sequencing` state drives a timed spin burst (conflict-free: it only
-  changes OrbitControls' auto-rotate speed) and reports completion back.
+  The camera holds a fixed hero 3/4 angle; all motion (idle turntable + the Play
+  cinematic) is applied to the model rig in Device.svelte, so it never fights the
+  user's OrbitControls drag.
 -->
 <script lang="ts">
   import { T, useThrelte } from '@threlte/core';
@@ -26,7 +27,7 @@
   } from 'three';
 
   import { mm, W } from '$lib/domain/spec';
-  import { studio } from '$lib/state/studio.svelte';
+  import { frame } from '$lib/state/frame.svelte';
 
   const { renderer, scene } = useThrelte();
 
@@ -35,9 +36,6 @@
   let cam = $state<PerspectiveCamera | undefined>();
   let look = $state({ exposure: 1.18, env: 1.05 });
   let blob = $state<Texture | undefined>();
-
-  // Spin burst while sequencing — OrbitControls reads this each frame.
-  const spin = $derived(studio.sequencing ? 7.5 : 0.65);
 
   // Procedural studio environment (equirect gradient — no HDR asset, WebGPU-safe)
   // plus a soft radial blob used as a fake contact shadow. WebGPU's r171
@@ -87,13 +85,6 @@
     renderer.toneMappingExposure = look.exposure;
     scene.environmentIntensity = look.env;
   });
-
-  // Report the cinematic's completion back to the machine.
-  $effect(() => {
-    if (!studio.sequencing) return;
-    const id = setTimeout(() => studio.send({ type: 'sequence.done' }), 6000);
-    return () => clearTimeout(id);
-  });
 </script>
 
 <SheetObject
@@ -107,15 +98,15 @@
   {#snippet children()}{/snippet}
 </SheetObject>
 
+<!-- Fixed hero 3/4 — a canonical exploded-illustration angle. The camera never
+     auto-moves: idle turntable and the Play cinematic spin the model rig instead
+     (see Device.svelte), so OrbitControls is purely the user's drag-to-inspect. -->
 <T.PerspectiveCamera bind:ref={cam} makeDefault position={[13, 4.5, 12]} fov={32}>
   <OrbitControls
     enableDamping
     dampingFactor={0.07}
     enablePan={false}
-    autoRotate={studio.sequencing}
-    autoRotateSpeed={spin}
-    minDistance={5}
-    maxDistance={20}
+    enableZoom={false}
     minPolarAngle={0.6}
     maxPolarAngle={2.2}
     target={[0, 0, 0]}
@@ -134,9 +125,14 @@
 <!-- Cool separation rim, upper-back-left -->
 <T.DirectionalLight intensity={1.4} color="#e3edff" position={[-5, 7, -8]} />
 
-<!-- Fake soft contact shadow (WebGPU-safe blob, not a shadow map) -->
+<!-- Fake soft contact shadow (WebGPU-safe blob, not a shadow map). Tracks the
+     auto-fit rig: scales with the model and rides under it as it recentres. -->
 {#if blob}
-  <T.Mesh rotation.x={-Math.PI / 2} position.y={groundY} scale={[1.15, 0.9, 1]}>
+  <T.Mesh
+    rotation.x={-Math.PI / 2}
+    position.y={(groundY - frame.centerY) * frame.scale}
+    scale={[1.15 * frame.scale, 0.9 * frame.scale, frame.scale]}
+  >
     <T.CircleGeometry args={[W.body.w * 1.1, 64]} />
     <T.MeshBasicMaterial map={blob} transparent depthWrite={false} toneMapped={false} />
   </T.Mesh>
